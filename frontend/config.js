@@ -3,7 +3,7 @@
  * Update RENDER_BACKEND_URL with your deployed Render service URL before deploying.
  */
 
-export const RENDER_BACKEND_URL = "https://rocket-reward-shaping.onrender.com";
+export const RENDER_BACKEND_URL = "https://rocket-reward-shaping.onrender.com/";
 
 function resolveBackendUrl() {
   if (typeof window !== "undefined") {
