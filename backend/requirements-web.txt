@@ -1,0 +1,4 @@
+fastapi
+uvicorn[standard]
+numpy
+gymnasium[box2d]

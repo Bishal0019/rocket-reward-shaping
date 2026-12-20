@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>LunarLander RL — Mission Control</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <!-- Top Mission Status Header -->
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-badge">RL // PPO</span>
+          <h1>LUNAR LANDER MISSION CONTROL</h1>
+        </div>
+        <div class="topbar-meta">
+          <span id="header-mode-tag" class="mode-tag">MODE: SHAPED</span>
+          <div class="conn-pill">
+            <span id="conn-dot" class="conn-dot waking"></span>
+            <span id="conn-label">CONNECTING</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- Main Telemetry & Flight Console Grid -->
+      <main class="console-grid">
+        <!-- Left / Center: Lunar Viewport + Multi-Track Reward Chart -->
+        <section class="primary-column">
+          <div class="viewport-card">
+            <div class="viewport-stage">
+              <canvas id="viewport-canvas"></canvas>
+              <div id="manual-hint-bar" class="manual-hint hidden">
+                MANUAL FLIGHT ACTIVE — <strong>W / ↑</strong> MAIN ENGINE · <strong>A / ←</strong> PUSH LEFT · <strong>D / →</strong> PUSH RIGHT
+              </div>
+            </div>
+          </div>
+
+          <div class="card reward-deck">
+            <div class="card-header">
+              <span>LIVE REWARD TELEMETRY</span>
+              <span class="legend">
+                <i class="dot dot-green"></i>CUMULATIVE
+                <i class="dot dot-cyan"></i>SHAPING +
+                <i class="dot dot-orange"></i>PENALTY −
+              </span>
+            </div>
+            <div class="reward-chart-wrap">
+              <canvas id="reward-chart-canvas"></canvas>
+            </div>
+          </div>
+        </section>
+
+        <!-- Right Console Panel -->
+        <aside class="hud-column">
+          <!-- a. Mission Scoreboard -->
+          <div class="card scoreboard-card">
+            <div class="stat-grid">
+              <div class="stat-cell">
+                <span class="stat-label">LANDED</span>
+                <span id="stat-landed" class="stat-value text-green">0</span>
+              </div>
+              <div class="stat-cell">
+                <span class="stat-label">CRASHED</span>
+                <span id="stat-crashed" class="stat-value text-red">0</span>
+              </div>
+              <div class="stat-cell">
+                <span class="stat-label">SUCCESS</span>
+                <span id="stat-success" class="stat-value text-cyan">0%</span>
+              </div>
+              <div class="stat-cell">
+                <span class="stat-label">SCORE</span>
+                <span id="stat-score" class="stat-value text-green">+0</span>
+              </div>
+              <div class="stat-cell">
+                <span class="stat-label">FUEL</span>
+                <span id="stat-fuel" class="stat-value text-orange">0.00</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- b. Artificial Horizon & Flight Telemetry -->
+          <div class="card">
+            <div class="card-header">
+              <span>ATTITUDE &amp; FLIGHT TELEMETRY</span>
+              <span class="sub-tag">SAFE TILT ±15°</span>
+            </div>
+            <div class="attitude-body">
+              <div class="horizon-wrap">
+                <canvas id="horizon-canvas"></canvas>
+              </div>
+              <div class="tele-rows">
+                <div class="tele-row">
+                  <span class="tele-key">ALTITUDE (Y)</span>
+                  <span id="tel-alt" class="tele-val">+0.000</span>
+                </div>
+                <div class="tele-row">
+                  <span class="tele-key">PAD OFFSET (X)</span>
+                  <span id="tel-padx" class="tele-val">+0.000</span>
+                </div>
+                <div class="tele-row">
+                  <span class="tele-key">VERT SPEED (Vy)</span>
+                  <span id="tel-vy" class="tele-val">+0.000</span>
+                </div>
+                <div class="tele-row">
+                  <span class="tele-key">TOTAL SPEED</span>
+                  <span id="tel-speed" class="tele-val">0.000</span>
+                </div>
+                <div class="tele-row">
+                  <span class="tele-key">LEG CONTACT</span>
+                  <span id="tel-legs" class="tele-val text-dim">L:0 R:0</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- c. Live Neural Network Policy Visualizer -->
+          <div class="card">
+            <div class="card-header">
+              <span>NEURAL POLICY ACTIVATIONS</span>
+              <span class="sub-tag">8 → 128(×8) → 4</span>
+            </div>
+            <div class="nn-wrap">
+              <canvas id="nn-canvas"></canvas>
+            </div>
+          </div>
+
+          <!-- d. Reward Shaping Live Breakdown -->
+          <div class="card">
+            <div class="card-header">
+              <span>REWARD SHAPING BREAKDOWN</span>
+              <span class="sub-tag">PER FRAME Δ</span>
+            </div>
+            <div class="breakdown-list">
+              <div class="meter-row">
+                <span class="meter-label">POTENTIAL Δ</span>
+                <div class="meter-track">
+                  <div class="meter-zero"></div>
+                  <div id="bar-shaping" class="meter-fill"></div>
+                </div>
+                <span id="val-shaping" class="meter-val">+0.000</span>
+              </div>
+              <div class="meter-row">
+                <span class="meter-label">FUEL BURN</span>
+                <div class="meter-track">
+                  <div class="meter-zero"></div>
+                  <div id="bar-fuel" class="meter-fill"></div>
+                </div>
+                <span id="val-fuel" class="meter-val">+0.000</span>
+              </div>
+              <div class="meter-row">
+                <span class="meter-label">TIME DECAY</span>
+                <div class="meter-track">
+                  <div class="meter-zero"></div>
+                  <div id="bar-time" class="meter-fill"></div>
+                </div>
+                <span id="val-time" class="meter-val">+0.000</span>
+              </div>
+              <div class="meter-row">
+                <span class="meter-label">TILT PENALTY</span>
+                <div class="meter-track">
+                  <div class="meter-zero"></div>
+                  <div id="bar-tilt" class="meter-fill"></div>
+                </div>
+                <span id="val-tilt" class="meter-val">+0.000</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- e. Simulation Controls -->
+          <div class="card controls-card">
+            <div class="card-header">
+              <span>POLICY &amp; ENVIRONMENT CONTROLS</span>
+            </div>
+            <div id="policy-pills" class="pill-row"></div>
+            <div id="gravity-presets" class="ctrl-row gravity-row"></div>
+            <div class="ctrl-row action-row">
+              <button id="btn-wind" type="button" class="ctrl-btn">WIND</button>
+              <button id="btn-slowmo" type="button" class="ctrl-btn">0.5× SLOW-MO</button>
+              <button id="btn-pause" type="button" class="ctrl-btn">PAUSE</button>
+              <button id="btn-reset" type="button" class="ctrl-btn btn-reset">RESET</button>
+              <button id="btn-audio" type="button" class="ctrl-btn">AUDIO OFF</button>
+            </div>
+            <div class="hotkey-hint">
+              KEYS: [SPACE] Pause · [R] Reset · [W] Wind · [1/2/3] Policies · [W/A/D or Arrows] Manual
+            </div>
+          </div>
+        </aside>
+      </main>
+    </div>
+
+    <!-- Render Free-Tier Cold-Start Uplink Overlay -->
+    <div id="uplink-overlay" class="uplink-overlay hidden" role="status" aria-live="polite">
+      <div class="uplink-modal">
+        <div class="uplink-spinner"></div>
+        <div class="uplink-title">ESTABLISHING TELEMETRY UPLINK</div>
+        <p id="uplink-sub" class="uplink-sub">
+          Waking Render Simulation Server (~30-50s on free tier)...
+        </p>
+        <div id="uplink-timer" class="uplink-timer">ELAPSED 00:00</div>
+      </div>
+    </div>
+
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>
